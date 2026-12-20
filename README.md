@@ -30,13 +30,14 @@ ok = stunt:unload(my_repo).
 | --- | --- |
 | `new(Mod, Opts)` | Mock `Mod`. `passthrough` runs the real code for every function nothing expects. |
 | `expect(Mod, Name, Fun)` | `Mod:Name` calls `Fun`, which may call `stunt:passthrough(Args)`. |
-| `expect(Mod, Name, Arity, Value)` | `Mod:Name/Arity` returns `Value`. |
+| `expect(Mod, Name, Arity, Value)` | `Mod:Name/Arity` returns `Value`, or with `stunt:seq([A, B])` returns `A`, then `B` from then on. |
 | `history(Mod)` | Every call, in order: `{Pid, {Mod, Name, Args}, Result}`, or `{Pid, Call, Class, Reason, Stacktrace}` if it raised. |
 | `num_calls(Mod, Name, Pattern)` / `called(...)` | Calls matching `Pattern`: `'_'`, or a list of arguments where `'_'` matches at any depth. |
+| `capture(Occur, Mod, Name, Pattern, ArgNum)` | Argument `ArgNum` of the `first`, `last` or Nth call matching `Pattern`. |
 | `reset(Mod)` | Forget the calls, keep the expectations. |
 | `unload(Mod)` | Put the real module back. |
 
-`reset/1` and `unload/1` also take a list of modules.
+`reset/1` and `unload/1` also take a list of modules, and `unload/0` unloads every mocked module.
 
 ## Like meck
 
@@ -57,8 +58,8 @@ ok = stunt:unload(my_repo).
   passthrough calls.
 - `new/2` puts back a module an earlier test left mocked by crashing before
   `unload/1`, where meck raises `already_started`.
-- No argument matchers or clause lists in `expect`, no `validate/1`, `wait/4`
-  or `sequence`. Write a fun.
+- No argument matchers or clause lists in `expect`, no `validate/1`, `wait/4`,
+  `loop/1` or `raise/2`. Write a fun.
 
 ## Licence
 
