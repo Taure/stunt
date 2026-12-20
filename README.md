@@ -37,7 +37,7 @@ ok = stunt:unload(my_repo).
 | `reset(Mod)` | Forget the calls, keep the expectations. |
 | `unload(Mod)` | Put the real module back. |
 
-`reset/1` and `unload/1` also take a list of modules.
+`reset/1` and `unload/1` also take a list of modules, and `unload/0` unloads every mocked module.
 
 ## Like meck
 

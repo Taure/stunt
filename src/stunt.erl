@@ -16,6 +16,7 @@ module must not run at the same time.
     new/2,
     expect/3,
     expect/4,
+    unload/0,
     unload/1,
     reset/1,
     history/1,
@@ -97,6 +98,21 @@ returned for every call after it.
 -spec seq([term(), ...]) -> seq().
 seq([_ | _] = Values) ->
     {?MODULE, seq, Values}.
+
+-doc """
+Unload every mocked module, as `unload/1` does, and return them.
+""".
+-spec unload() -> [module()].
+unload() ->
+    ok = table(),
+    Known = lists:usort([
+        Mod
+     || {{Mod, passthrough}, _} <- ets:match_object(?TABLE, {{'_', passthrough}, '_'})
+    ]),
+    Mocked = [Mod || Mod <- Known, is_atom(Mod), is_mocked(Mod)],
+    _ = [ok = forget(Mod) || Mod <- Known -- Mocked],
+    ok = unload(Mocked),
+    Mocked.
 
 -doc """
 Put back the real module, or remove one `new/2` created, and forget its

@@ -29,7 +29,8 @@ stunt_test_() ->
         {"passthrough after a nested mocked call", fun nested_passthrough/0},
         {"new forgets a module reloaded behind its back", fun reloaded/0},
         {"seq returns its values in turn, then the last", fun seq/0},
-        {"capture picks an argument of a matching call", fun capture/0}
+        {"capture picks an argument of a matching call", fun capture/0},
+        {"unload/0 unloads every mocked module", fun unload_all/0}
     ]}.
 
 value() ->
@@ -225,6 +226,15 @@ capture() ->
     ?assertError(not_found, stunt:capture(4, ?MOD, add, '_', 1)),
     ?assertError(not_found, stunt:capture(first, ?MOD, add, [d, '_'], 1)),
     ?assertError(not_found, stunt:capture(first, ?MOD, add, '_', 3)).
+
+unload_all() ->
+    ok = stunt:new(?MOD, []),
+    ok = stunt:new(stunt_missing, []),
+    ok = stunt:expect(stunt_missing, f, 0, ok),
+    ?assertEqual([stunt_fixture, stunt_missing], lists:sort(stunt:unload())),
+    ?assertEqual(original, ?MOD:value()),
+    ?assertEqual(false, code:is_loaded(stunt_missing)),
+    ?assertEqual([], stunt:unload()).
 
 lost_table() ->
     ok = stunt:new(?MOD, []),
