@@ -21,15 +21,18 @@ module must not run at the same time.
     history/1,
     num_calls/3,
     called/3,
-    passthrough/1
+    capture/5,
+    passthrough/1,
+    seq/1
 ]).
 -export([hide/3]).
 
 -define(TABLE, stunt).
 
 -type pattern() :: '_' | [term()].
+-opaque seq() :: {?MODULE, seq, [term(), ...]}.
 
--export_type([pattern/0]).
+-export_type([pattern/0, seq/0]).
 
 -doc """
 Mock `Mod`.
@@ -72,12 +75,28 @@ expect(Mod, Name, Fun) when is_function(Fun) ->
     true = ets:insert(?TABLE, {{Mod, Name, Arity}, {call, Fun}}),
     rebuild(Mod).
 
--doc "Make `Mod:Name/Arity` return `Value`.".
+-doc """
+Make `Mod:Name/Arity` return `Value`, or the values of a `seq/1` one call
+after the other.
+""".
 -spec expect(module(), atom(), arity(), term()) -> ok.
 expect(Mod, Name, Arity, Value) ->
     ok = mocked(Mod),
-    true = ets:insert(?TABLE, {{Mod, Name, Arity}, {value, Value}}),
+    Answer =
+        case Value of
+            {?MODULE, seq, [_ | _] = Values} -> {seq, Values};
+            _ -> {value, Value}
+        end,
+    true = ets:insert(?TABLE, {{Mod, Name, Arity}, Answer}),
     rebuild(Mod).
+
+-doc """
+Values for `expect/4` to return one per call, in order. The last one is
+returned for every call after it.
+""".
+-spec seq([term(), ...]) -> seq().
+seq([_ | _] = Values) ->
+    {?MODULE, seq, Values}.
 
 -doc """
 Put back the real module, or remove one `new/2` created, and forget its
@@ -135,6 +154,32 @@ num_calls(Mod, Name, Pattern) ->
 called(Mod, Name, Pattern) ->
     num_calls(Mod, Name, Pattern) > 0.
 
+-doc """
+Argument `ArgNum` of a call to `Mod:Name` matching `Pattern`, as in
+`num_calls/3`. `Occur` picks the call: `first`, `last` or the Nth. Raises
+`not_found` if there is no such call.
+""".
+-spec capture(first | last | pos_integer(), module(), atom(), pattern(), pos_integer()) ->
+    dynamic().
+capture(Occur, Mod, Name, Pattern, ArgNum) ->
+    Calls = [
+        Args
+     || Entry <- history(Mod),
+        {_, Called, Args} <- [element(2, Entry)],
+        Called =:= Name,
+        matches(Pattern, Args)
+    ],
+    case pick(Occur, Calls) of
+        {ok, Args} when length(Args) >= ArgNum -> lists:nth(ArgNum, Args);
+        _ -> erlang:error(not_found)
+    end.
+
+pick(_, []) -> error;
+pick(first, [Args | _]) -> {ok, Args};
+pick(last, Calls) -> {ok, lists:last(Calls)};
+pick(N, Calls) when is_integer(N), N =< length(Calls) -> {ok, lists:nth(N, Calls)};
+pick(_, _) -> error.
+
 -doc "Call the real function the running expectation stands in for.".
 -spec passthrough([term()]) -> dynamic().
 passthrough(Args) ->
@@ -160,8 +205,14 @@ hide(Mod, Name, Args) ->
     end.
 
 run(Mod, Name, Args) ->
-    case ets:lookup(?TABLE, {Mod, Name, length(Args)}) of
+    Key = {Mod, Name, length(Args)},
+    case ets:lookup(?TABLE, Key) of
         [{_, {value, Value}}] ->
+            Value;
+        [{_, {seq, [Value]}}] ->
+            Value;
+        [{_, {seq, [Value | Rest]}}] ->
+            true = ets:insert(?TABLE, {Key, {seq, Rest}}),
             Value;
         [{_, {call, Fun}}] when is_function(Fun) ->
             Previous = put(stunt_current, {Mod, Name}),

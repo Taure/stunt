@@ -27,7 +27,9 @@ stunt_test_() ->
         {"unload works after the table is gone", fun lost_table/0},
         {"expect/3 mocks a module nothing called new for", fun implicit_fun/0},
         {"passthrough after a nested mocked call", fun nested_passthrough/0},
-        {"new forgets a module reloaded behind its back", fun reloaded/0}
+        {"new forgets a module reloaded behind its back", fun reloaded/0},
+        {"seq returns its values in turn, then the last", fun seq/0},
+        {"capture picks an argument of a matching call", fun capture/0}
     ]}.
 
 value() ->
@@ -202,6 +204,27 @@ reloaded() ->
     ok = from_disk(),
     ok = stunt:new(?MOD, [passthrough]),
     ?assertEqual(original, ?MOD:value()).
+
+seq() ->
+    ok = stunt:new(?MOD, []),
+    ok = stunt:expect(?MOD, value, 0, stunt:seq([a, b])),
+    ?assertEqual([a, b, b], [?MOD:value() || _ <- [1, 2, 3]]),
+    ok = stunt:expect(?MOD, add, 2, {stunt, other, [x]}),
+    ?assertEqual({stunt, other, [x]}, ?MOD:add(1, 2)).
+
+capture() ->
+    ok = stunt:new(?MOD, []),
+    ok = stunt:expect(?MOD, add, fun(_, _) -> ok end),
+    ok = ?MOD:add(a, 1),
+    ok = ?MOD:add(b, 2),
+    ok = ?MOD:add(c, 3),
+    ?assertEqual(1, stunt:capture(first, ?MOD, add, '_', 2)),
+    ?assertEqual(c, stunt:capture(last, ?MOD, add, '_', 1)),
+    ?assertEqual(b, stunt:capture(2, ?MOD, add, '_', 1)),
+    ?assertEqual(3, stunt:capture(first, ?MOD, add, [c, '_'], 2)),
+    ?assertError(not_found, stunt:capture(4, ?MOD, add, '_', 1)),
+    ?assertError(not_found, stunt:capture(first, ?MOD, add, [d, '_'], 1)),
+    ?assertError(not_found, stunt:capture(first, ?MOD, add, '_', 3)).
 
 lost_table() ->
     ok = stunt:new(?MOD, []),
