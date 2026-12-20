@@ -30,7 +30,8 @@ stunt_test_() ->
         {"new forgets a module reloaded behind its back", fun reloaded/0},
         {"seq returns its values in turn, then the last", fun seq/0},
         {"capture picks an argument of a matching call", fun capture/0},
-        {"unload/0 unloads every mocked module", fun unload_all/0}
+        {"unload/0 unloads every mocked module", fun unload_all/0},
+        {"expect/4 with an argument pattern", fun args_pattern/0}
     ]}.
 
 value() ->
@@ -226,6 +227,19 @@ capture() ->
     ?assertError(not_found, stunt:capture(4, ?MOD, add, '_', 1)),
     ?assertError(not_found, stunt:capture(first, ?MOD, add, [d, '_'], 1)),
     ?assertError(not_found, stunt:capture(first, ?MOD, add, '_', 3)).
+
+args_pattern() ->
+    ok = stunt:new(?MOD, []),
+    ok = stunt:expect(?MOD, add, [1, '_'], one),
+    ?assertEqual(one, ?MOD:add(1, 2)),
+    ?assertError(function_clause, ?MOD:add(2, 2)),
+    ok = stunt:expect(?MOD, add, ['_', '_'], stunt:seq([a, b])),
+    ?assertEqual([a, b], [?MOD:add(2, 2), ?MOD:add(3, 3)]),
+    ok = stunt:expect(?MOD, add, 2, any),
+    ?assertEqual(any, ?MOD:add(9, 9)),
+    ok = stunt:expect(?MOD, add, [1, 1], one),
+    ok = stunt:expect(?MOD, add, fun(_, _) -> called end),
+    ?assertEqual(called, ?MOD:add(9, 9)).
 
 unload_all() ->
     ok = stunt:new(?MOD, []),

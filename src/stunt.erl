@@ -74,13 +74,22 @@ expect(Mod, Name, Fun) when is_function(Fun) ->
     ok = mocked(Mod),
     {arity, Arity} = erlang:fun_info(Fun, arity),
     true = ets:insert(?TABLE, {{Mod, Name, Arity}, {call, Fun}}),
+    true = ets:delete(?TABLE, {pattern, Mod, Name, Arity}),
     rebuild(Mod).
 
 -doc """
 Make `Mod:Name/Arity` return `Value`, or the values of a `seq/1` one call
 after the other.
+
+`Arity` may instead be a list of arguments, with `'_'` as in `num_calls/3`:
+calls that do not match it raise `function_clause`.
 """.
--spec expect(module(), atom(), arity(), term()) -> ok.
+-spec expect(module(), atom(), arity() | [term()], term()) -> ok.
+expect(Mod, Name, Args, Value) when is_list(Args) ->
+    Arity = length(Args),
+    ok = expect(Mod, Name, Arity, Value),
+    true = ets:insert(?TABLE, {{pattern, Mod, Name, Arity}, Args}),
+    ok;
 expect(Mod, Name, Arity, Value) ->
     ok = mocked(Mod),
     Answer =
@@ -89,6 +98,7 @@ expect(Mod, Name, Arity, Value) ->
             _ -> {value, Value}
         end,
     true = ets:insert(?TABLE, {{Mod, Name, Arity}, Answer}),
+    true = ets:delete(?TABLE, {pattern, Mod, Name, Arity}),
     rebuild(Mod).
 
 -doc """
@@ -224,10 +234,13 @@ run(Mod, Name, Args) ->
     Key = {Mod, Name, length(Args)},
     case ets:lookup(?TABLE, Key) of
         [{_, {value, Value}}] ->
+            ok = allowed(Mod, Name, Args),
             Value;
         [{_, {seq, [Value]}}] ->
+            ok = allowed(Mod, Name, Args),
             Value;
         [{_, {seq, [Value | Rest]}}] ->
+            ok = allowed(Mod, Name, Args),
             true = ets:insert(?TABLE, {Key, {seq, Rest}}),
             Value;
         [{_, {call, Fun}}] when is_function(Fun) ->
@@ -242,6 +255,17 @@ run(Mod, Name, Args) ->
                 true -> jhn_shadow:passthrough(Mod, Name, Args);
                 false -> erlang:error({not_mocked, Mod, Name, length(Args)})
             end
+    end.
+
+allowed(Mod, Name, Args) ->
+    case ets:lookup(?TABLE, {pattern, Mod, Name, length(Args)}) of
+        [{_, Pattern}] ->
+            case matches(Pattern, Args) of
+                true -> ok;
+                false -> erlang:error(function_clause)
+            end;
+        [] ->
+            ok
     end.
 
 record(Mod, Entry) ->
@@ -275,6 +299,7 @@ forget(Mod) ->
     true = ets:match_delete(?TABLE, {{Mod, '_'}, '_'}),
     true = ets:match_delete(?TABLE, {{Mod, '_', '_'}, '_'}),
     true = ets:match_delete(?TABLE, {{history, Mod, '_'}, '_'}),
+    true = ets:match_delete(?TABLE, {{pattern, Mod, '_', '_'}, '_'}),
     ok.
 
 is_mocked(Mod) ->
