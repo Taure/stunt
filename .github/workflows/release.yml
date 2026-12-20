@@ -20,7 +20,7 @@ jobs:
       pull-requests: write
     with:
       version-file: '.tool-versions'
-      otp-matrix: '["28", "29"]'
+      otp-matrix: '["27", "28", "29"]'
       enable-ct: false
       enable-ex-doc: true
       enable-audit: false
