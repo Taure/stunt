@@ -1,0 +1,10 @@
+{application, stunt, [
+    {description, "Test doubles over jhn_shadow with a meck-like API"},
+    {vsn, "git"},
+    {registered, []},
+    {applications, [kernel, stdlib, compiler, jhn_stdlib]},
+    {env, []},
+    {modules, []},
+    {licenses, ["MIT"]},
+    {links, [{"GitHub", "https://github.com/Taure/stunt"}]}
+]}.
