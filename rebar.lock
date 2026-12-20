@@ -1,0 +1,8 @@
+{"1.2.0",
+[{<<"jhn_stdlib">>,{pkg,<<"jhn_stdlib">>,<<"5.12.9">>},0}]}.
+[
+{pkg_hash,[
+ {<<"jhn_stdlib">>, <<"76A67985F1951CB4580EF9EDF11F2932EA05471A150988E64C6E75B15642C241">>}]},
+{pkg_hash_ext,[
+ {<<"jhn_stdlib">>, <<"0EFE61717AC00649A1312E4EE335568F0167E29B7A08E7E9097B9D6144F01B36">>}]}
+].
