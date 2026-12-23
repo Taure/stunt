@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   ci:
-    uses: Taure/erlang-ci/.github/workflows/ci.yml@v2.5.1
+    uses: Taure/erlang-ci/.github/workflows/ci.yml@v2.12.1
     permissions:
       contents: write
       pull-requests: write
@@ -31,3 +31,5 @@ jobs:
       enable-dependency-submission: true
       enable-summary: true
       enable-elp-eqwalize: true
+      enable-elp-lint: true
+      elp-eqwalize-scope: 'all'
