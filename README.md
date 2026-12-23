@@ -39,6 +39,31 @@ ok = stunt:unload(my_repo).
 
 `reset/1` and `unload/1` also take a list of modules, and `unload/0` unloads every mocked module.
 
+## Private mocks
+
+With `private`, the test process owns its own expectations and history, as
+with Elixir's Mox, so tests that mock the same module can run at the same
+time, for example in an EUnit `inparallel` group:
+
+```erlang
+ok = stunt:new(my_repo, [private, passthrough]),
+ok = stunt:expect(my_repo, get, 1, {ok, #{id => 1}}),
+ok = stunt:allow(my_repo, self(), my_cache),
+```
+
+A call is answered from the first owner found: the calling process, a
+process allowed with `allow/3` (by pid, or by a registered name looked up at
+each call), the pids in `'$callers'` and `'$ancestors'`, then the parent
+chain. Processes the test spawns, also through `proc_lib`, need no
+allowance. A process with no owner, such as a server the application
+started before the test, raises `{unowned, {Mod, Name, Arity}, Pid}` until
+it is allowed.
+
+Expectations go when their owner exits or calls `unload/1`, and the real
+module comes back with the last owner. A module is mocked either globally or
+privately at a time. A mock made in a CT `init_per_suite` belongs to a
+process that exits when it returns, so suite-wide mocks stay global.
+
 ## Like meck
 
 - `expect` on a module nothing called `new` for mocks it with `passthrough`.
@@ -47,8 +72,8 @@ ok = stunt:unload(my_repo).
   optional callback checked with `erlang:function_exported/3`.
 - Calls that raised are counted by `num_calls/3`.
 - A cover compiled module keeps its coverage after `unload/1`.
-- Mocks are global to the node. Tests that mock the same module must not run
-  at the same time.
+- Mocks are global to the node unless made `private`. Tests that mock the
+  same module globally must not run at the same time.
 
 ## Unlike meck
 
