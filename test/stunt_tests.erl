@@ -2,6 +2,8 @@
 
 -include_lib("eunit/include/eunit.hrl").
 
+-export([fresh/0, from_disk/0, remove/1]).
+
 -define(MOD, stunt_fixture).
 
 stunt_test_() ->
