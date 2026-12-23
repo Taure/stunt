@@ -14,13 +14,13 @@ concurrency:
 
 jobs:
   ci:
-    uses: Taure/erlang-ci/.github/workflows/ci.yml@v2.12.1
+    uses: Taure/erlang-ci/.github/workflows/ci.yml@v2.13.1
     permissions:
       contents: write
       pull-requests: write
     with:
       version-file: '.tool-versions'
-      otp-matrix: '["27", "28", "29"]'
+      otp-matrix: '["27", "28", "29.2.1"]'
       enable-ct: false
       enable-ex-doc: true
       enable-audit: false
@@ -32,7 +32,7 @@ jobs:
 
   release:
     needs: ci
-    uses: Taure/erlang-ci/.github/workflows/release.yml@v2.12.1
+    uses: Taure/erlang-ci/.github/workflows/release.yml@v2.13.1
     permissions:
       contents: write
 
