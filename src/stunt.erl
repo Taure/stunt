@@ -58,7 +58,12 @@ time: `new/2` without `private` raises `{private, Mod}` while owners hold it.
 
 -define(TABLE, stunt).
 
+-doc """
+The arguments a call has to match: `'_'` for any, or a list with one element
+for each argument, where `'_'` matches anything at any depth.
+""".
 -type pattern() :: '_' | [term()].
+-doc "Values for `expect/4` to return one per call, made with `seq/1`.".
 -opaque seq() :: {?MODULE, seq, [term(), ...]}.
 -type space() :: global | pid().
 
